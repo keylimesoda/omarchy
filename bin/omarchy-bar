@@ -18,6 +18,10 @@ Usage: omarchy bar <command> [args...]
   defaults                             Restore the default bar and service widgets
   position [top|bottom|left|right]     Bar position; prints the current one
                                        when given none
+  monitors [names...|all|reset]        List or set outputs where the bar appears;
+                                       'all' or 'reset' shows on all screens
+  exclude-monitor <name>               Exclude a monitor from having a bar
+  include-monitor <name>               Remove monitor from bar exclusion list
   background [opaque|glassy|none|cycle]
                                        Bar background: glassy shows what is
                                        behind the bar blurred, cycle steps
@@ -217,6 +221,38 @@ cmd_position() {
   [[ $position =~ ^(top|bottom|left|right)$ ]] || fail "position must be top, bottom, left, or right"
   commit "$NORMALIZE | .bar.position = \$position" --arg position "$position"
   echo "Bar position set to $position"
+}
+
+cmd_monitors() {
+  if (( $# == 0 )); then
+    jq -c '.bar.monitors // []' "$(source_file)"
+    return
+  fi
+
+  if [[ $1 == "all" || $1 == "reset" ]]; then
+    commit "$NORMALIZE | del(.bar.monitors)"
+    echo "Bar enabled on all monitors"
+    return
+  fi
+
+  local monitors_json
+  monitors_json=$(printf '%s\n' "$@" | jq -R . | jq -s .)
+  commit "$NORMALIZE | .bar.monitors = \$monitors" --argjson monitors "$monitors_json"
+  echo "Bar monitors set to: $*"
+}
+
+cmd_exclude_monitor() {
+  local mon="${1:-}"
+  [[ -n $mon ]] || fail "exclude-monitor requires a monitor name (e.g. DP-1)"
+  commit "$NORMALIZE | .bar.excludeMonitors = (((.bar.excludeMonitors // []) + [\$mon]) | unique)" --arg mon "$mon"
+  echo "Excluded $mon from bar"
+}
+
+cmd_include_monitor() {
+  local mon="${1:-}"
+  [[ -n $mon ]] || fail "include-monitor requires a monitor name (e.g. DP-1)"
+  commit "$NORMALIZE | .bar.excludeMonitors = ((.bar.excludeMonitors // []) - [\$mon])" --arg mon "$mon"
+  echo "Included $mon on bar"
 }
 
 # The bar background is opaque, glassy, or none. A shell.json from before it
@@ -469,6 +505,15 @@ case "$command" in
     ;;
   position)
     cmd_position "$@"
+    ;;
+  monitors)
+    cmd_monitors "$@"
+    ;;
+  exclude-monitor)
+    cmd_exclude_monitor "$@"
+    ;;
+  include-monitor)
+    cmd_include_monitor "$@"
     ;;
   transparent)
     cmd_transparent "$@"

@@ -15,7 +15,16 @@
     "displayName": "System tray",
     "description": "Status notifier items",
     "category": "Status",
-    "allowMultiple": false
+    "allowMultiple": false,
+    "schema": [
+      {
+        "key": "drawer",
+        "type": "boolean",
+        "label": "Collapsible Drawer",
+        "description": "Group unpinned tray icons into a collapsible drawer behind a chevron. Turn off to show all tray icons directly on the bar.",
+        "defaultValue": true
+      }
+    ]
   },
   "omarchy": {
     "clonePaths": [

@@ -38,6 +38,26 @@ Item {
     property int revision: 0
     function metadataFor(id) { return null }
   }
+  // Configured monitors for the bar: an allowlist (`monitors` or `barMonitors`),
+  // and/or a denylist (`excludeMonitors`). When empty, the bar appears on all screens.
+  property var barMonitors: []
+  property var excludeMonitors: []
+
+  readonly property var activeScreens: {
+    var screens = Quickshell.screens || []
+    var whitelist = Array.isArray(barMonitors) ? barMonitors : []
+    var blacklist = Array.isArray(excludeMonitors) ? excludeMonitors : []
+
+    if (whitelist.length === 0 && blacklist.length === 0) return screens
+
+    return screens.filter(function(screen) {
+      var name = screen && screen.name ? String(screen.name) : ""
+      if (whitelist.length > 0 && whitelist.indexOf(name) === -1) return false
+      if (blacklist.length > 0 && blacklist.indexOf(name) !== -1) return false
+      return true
+    })
+  }
+
   // Mirrors the on-disk `bar-off` flag so the user can hide the bar without
   // killing the entire shell. Hidden panels stay mapped but park off-screen
   // without an exclusion zone; updated by the FileView watcher further down.
@@ -811,6 +831,8 @@ Item {
     // moves and whatever its settings, so a config write builds just the
     // widgets it adds (layoutWidgets).
     layoutConfig = normalizeLayout(config.layout)
+    barMonitors = Array.isArray(config.monitors) ? config.monitors : (Array.isArray(config.barMonitors) ? config.barMonitors : [])
+    excludeMonitors = Array.isArray(config.excludeMonitors) ? config.excludeMonitors : []
     barConfigSerial++
   }
 
@@ -1670,7 +1692,7 @@ Item {
   }
 
   Variants {
-    model: Quickshell.screens
+    model: root.activeScreens
 
     delegate: Component {
       BarPanel {
@@ -1682,7 +1704,7 @@ Item {
   }
 
   Variants {
-    model: Quickshell.screens
+    model: root.activeScreens
 
     delegate: Component {
       DragGhostPanel {
@@ -1695,7 +1717,7 @@ Item {
   }
 
   Variants {
-    model: Quickshell.screens
+    model: root.activeScreens
 
     delegate: Component {
       BarMoveGhostPanel {

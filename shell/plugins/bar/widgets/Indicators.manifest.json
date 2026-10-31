@@ -69,6 +69,13 @@
         "label": "Always Show",
         "description": "Show inactive indicators without waiting for hover.",
         "defaultValue": false
+      },
+      {
+        "key": "revealOnCenterHover",
+        "type": "boolean",
+        "label": "Reveal On Center Hover",
+        "description": "Reveal inactive indicators when hovering anywhere in the center section of the bar. Turn off to only reveal them when hovering directly over the indicators.",
+        "defaultValue": true
       }
     ]
   },
